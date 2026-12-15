@@ -9,10 +9,8 @@ python manage.py collectstatic --noinput
 # Every deploy runs migrations; they are safe to repeat.
 python manage.py migrate --noinput
 
-# Optional: create the admin user on the first deploy if the env vars are set.
-if [ -n "$DJANGO_SUPERUSER_USERNAME" ] && [ -n "$DJANGO_SUPERUSER_PASSWORD" ]; then
-  python manage.py createsuperuser --noinput || echo "Superuser already exists, skipping."
-fi
+# Create or update the admin user from env vars (idempotent, safe on every deploy).
+python manage.py ensure_superuser
 
 # Demo catalogue: only fills in products that are missing, so your real
 # products added later are never overwritten.
