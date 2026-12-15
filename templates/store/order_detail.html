@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}Order {{ order.order_number }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'orders' %}">Your orders</a> › <span>{{ order.order_number }}</span>
+</div>
+
+<h1 class="page-title">Order {{ order.order_number }}</h1>
+
+<div class="order-card">
+  <div class="order-card-head">
+    <div>
+      <p class="muted">Placed on</p>
+      <p>{{ order.created_at|date:"d M Y, g:i A" }}</p>
+    </div>
+    <div>
+      <p class="muted">Payment</p>
+      <p>{{ order.get_payment_method_display }}</p>
+    </div>
+    <div>
+      <p class="muted">Status</p>
+      <p><span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span></p>
+    </div>
+    <div>
+      <p class="muted">Total</p>
+      <p>{{ order.total|inr }}</p>
+    </div>
+  </div>
+
+  <div class="order-items">
+    {% for item in order.items.all %}
+      <div class="order-item">
+        <div class="cart-thumb">
+          <div class="img-placeholder">📦</div>
+          {% if item.image_url %}<img src="{{ item.image_url }}" alt="" onerror="this.remove()">{% endif %}
+        </div>
+        <div>
+          {% if item.product_slug %}
+            <a class="cart-title" href="{% url 'product_detail' item.product_slug %}">{{ item.product_name }}</a>
+          {% else %}
+            <span class="cart-title">{{ item.product_name }}</span>
+          {% endif %}
+          <p class="muted">Qty {{ item.quantity }} · {{ item.price|inr }} each</p>
+        </div>
+        <div class="order-item-total">{{ item.line_total|inr }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="order-foot">
+    <div>
+      <p class="muted">Delivery address</p>
+      <p>
+        {{ order.full_name }}<br>
+        {{ order.address_line }}{% if order.address_line2 %}, {{ order.address_line2 }}{% endif %}<br>
+        {{ order.city }}, {{ order.state }} — {{ order.pincode }}<br>
+        {{ order.phone }} · {{ order.email }}
+      </p>
+      {% if order.razorpay_payment_id %}
+        <p class="muted small-note">Razorpay payment id: <code>{{ order.razorpay_payment_id }}</code></p>
+      {% endif %}
+      {% if order.payment_error %}
+        <p class="muted small-note">Payment note: {{ order.payment_error }}</p>
+      {% endif %}
+    </div>
+    <div class="order-totals">
+      <table class="summary-table">
+        <tr><td>Subtotal</td><td>{{ order.subtotal|inr }}</td></tr>
+        <tr><td>Shipping</td><td>{% if order.shipping %}{{ order.shipping|inr }}{% else %}FREE{% endif %}</td></tr>
+        <tr class="grand-total"><td>Total</td><td>{{ order.total|inr }}</td></tr>
+      </table>
+      {% if order.can_be_paid %}
+        <a class="btn btn-buy btn-block" href="{% url 'payment_page' order_number=order.order_number %}">Complete payment</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="success-actions">
+  <a class="btn btn-ghost" href="{% url 'orders' %}">Back to orders</a>
+  <a class="btn btn-ghost" href="{% url 'product_list' %}">Continue shopping</a>
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}Checkout | {{ site_name }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Checkout</h1>
+
+<div class="checkout-layout">
+  <form method="post" action="{% url 'place_order' %}" class="checkout-form">
+    {% csrf_token %}
+
+    <section class="panel">
+      <h2>1. Delivery address</h2>
+      {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        <div class="field">
+          <label for="{{ form.full_name.id_for_label }}">Full name</label>
+          {{ form.full_name }}
+          {{ form.full_name.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.phone.id_for_label }}">Mobile number</label>
+          {{ form.phone }}
+          {{ form.phone.errors }}
+        </div>
+        <div class="field full">
+          <label for="{{ form.email.id_for_label }}">Email for order updates</label>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </div>
+        <div class="field full">
+          <label for="{{ form.address_line.id_for_label }}">Address</label>
+          {{ form.address_line }}
+          {{ form.address_line.errors }}
+        </div>
+        <div class="field full">
+          <label for="{{ form.address_line2.id_for_label }}">Landmark (optional)</label>
+          {{ form.address_line2 }}
+          {{ form.address_line2.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.city.id_for_label }}">City</label>
+          {{ form.city }}
+          {{ form.city.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.state.id_for_label }}">State</label>
+          {{ form.state }}
+          {{ form.state.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.pincode.id_for_label }}">PIN code</label>
+          {{ form.pincode }}
+          {{ form.pincode.errors }}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Payment method</h2>
+
+      <label class="pay-option">
+        <input type="radio" name="payment_method" value="razorpay" checked>
+        <span>
+          <strong>UPI / Card / Netbanking</strong>
+          <small>Pay securely with Razorpay — BHIM, Google Pay, PhonePe, Paytm, Navi, cards and netbanking.</small>
+        </span>
+      </label>
+
+      <label class="pay-option">
+        <input type="radio" name="payment_method" value="cod">
+        <span>
+          <strong>Cash on Delivery</strong>
+          <small>Pay the delivery partner in cash when your order arrives.</small>
+        </span>
+      </label>
+
+      {% if demo_mode %}
+        <p class="notice">
+          Razorpay keys are not set, so online payment runs in <strong>demo mode</strong>:
+          you will see a “Simulate successful payment” button instead of the Razorpay window.
+          Add your test keys in <code>.env</code> to use the real Razorpay checkout.
+        </p>
+      {% else %}
+        <p class="notice ok">Razorpay is configured. You will pay with the live Razorpay checkout window.</p>
+      {% endif %}
+    </section>
+
+    <button class="btn btn-buy btn-lg btn-block" type="submit">Continue to payment</button>
+    <p class="muted small-note">By placing this order you agree to our demo terms of use.</p>
+  </form>
+
+  <aside class="cart-summary">
+    <h2>Order summary</h2>
+    <table class="summary-table">
+      <tr><td>Items ({{ cart.items_count }})</td><td>{{ cart.subtotal|inr }}</td></tr>
+      <tr><td>Shipping</td><td>{% if cart.shipping %}{{ cart.shipping|inr }}{% else %}<span class="free">FREE</span>{% endif %}</td></tr>
+      <tr class="grand-total"><td>Order total</td><td>{{ cart.total|inr }}</td></tr>
+    </table>
+
+    <ul class="mini-items">
+      {% for item in cart.items.all %}
+        <li>
+          <span class="mini-qty">{{ item.quantity }}×</span>
+          <a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a>
+          <span class="mini-price">{{ item.line_total|inr }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <a class="btn btn-ghost btn-block" href="{% url 'cart_detail' %}">Edit cart</a>
+  </aside>
+</div>
+{% endblock %}

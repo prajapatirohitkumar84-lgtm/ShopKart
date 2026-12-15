@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}Your orders | {{ site_name }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Your orders</h1>
+
+{% if orders %}
+  {% for order in orders %}
+    <div class="order-card compact">
+      <div class="order-card-head">
+        <div>
+          <p class="muted">Order placed</p>
+          <p>{{ order.created_at|date:"d M Y" }}</p>
+        </div>
+        <div>
+          <p class="muted">Total</p>
+          <p>{{ order.total|inr }}</p>
+        </div>
+        <div>
+          <p class="muted">Order number</p>
+          <p>{{ order.order_number }}</p>
+        </div>
+        <div class="head-actions">
+          <span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span>
+          <a class="link-button" href="{% url 'order_detail' order.order_number %}">View details</a>
+        </div>
+      </div>
+      <div class="order-items">
+        {% for item in order.items.all %}
+          <div class="order-item">
+            <div class="cart-thumb">
+              <div class="img-placeholder">📦</div>
+              {% if item.image_url %}<img src="{{ item.image_url }}" alt="" onerror="this.remove()">{% endif %}
+            </div>
+            <div>
+              {% if item.product_slug %}
+                <a class="cart-title" href="{% url 'product_detail' item.product_slug %}">{{ item.product_name }}</a>
+              {% else %}
+                <span class="cart-title">{{ item.product_name }}</span>
+              {% endif %}
+              <p class="muted">Qty {{ item.quantity }}</p>
+            </div>
+            <div class="order-item-total">{{ item.line_total|inr }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      {% if order.can_be_paid %}
+        <div class="order-foot-actions">
+          <a class="btn btn-buy btn-small" href="{% url 'payment_page' order_number=order.order_number %}">Complete payment</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <p class="empty-icon">📦</p>
+    <h2>No orders yet</h2>
+    <p>When you place an order it will show up here.</p>
+    <a class="btn btn-buy" href="{% url 'product_list' %}">Start shopping</a>
+  </div>
+{% endif %}
+{% endblock %}

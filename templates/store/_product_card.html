@@ -1,0 +1,45 @@
+{% load static humanize shop_extras %}
+<article class="product-card">
+  <a class="product-card-media" href="{{ product.get_absolute_url }}">
+    <div class="img-placeholder">{{ product.category.icon }}</div>
+    {% if product.image_url %}
+      <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy"
+           onerror="this.remove()">
+    {% endif %}
+    {% if product.discount_percent %}
+      <span class="badge-discount">-{{ product.discount_percent }}%</span>
+    {% endif %}
+  </a>
+
+  <div class="product-card-body">
+    <a class="product-card-title" href="{{ product.get_absolute_url }}">{{ product.name }}</a>
+    {% if product.brand %}<p class="product-card-brand">{{ product.brand }}</p>{% endif %}
+
+    <div class="rating-line">
+      <span class="stars" aria-label="Rated {{ product.rating }} out of 5">
+        <span class="stars-fill" style="width: {{ product.rating_percent }}%">★★★★★</span>★★★★★
+      </span>
+      <span class="rating-count">{{ product.rating_count|intcomma }}</span>
+    </div>
+
+    <p class="price-line">
+      <span class="price">{{ product.price|inr }}</span>
+      {% if product.discount_percent %}
+        <span class="mrp">{{ product.mrp|inr }}</span>
+      {% endif %}
+    </p>
+    {% if product.in_stock %}
+      <p class="stock-line">In stock{% if product.stock < 10 %} — only {{ product.stock }} left{% endif %}</p>
+    {% else %}
+      <p class="stock-line out">Out of stock</p>
+    {% endif %}
+
+    <form action="{% url 'cart_add' product.id %}" method="post" class="card-actions">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button class="btn btn-buy" type="submit" {% if not product.in_stock %}disabled{% endif %}>
+        {% if product.in_stock %}Add to cart{% else %}Out of stock{% endif %}
+      </button>
+    </form>
+  </div>
+</article>

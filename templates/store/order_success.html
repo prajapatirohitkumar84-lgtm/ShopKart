@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}Order confirmed | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="success-hero">
+  {% if order.is_paid or order.payment_method == "cod" %}
+    <p class="success-icon">✅</p>
+    <h1>Thank you, {{ order.full_name|default:user.first_name }}!</h1>
+    <p class="success-sub">
+      {% if order.payment_method == "cod" %}
+        Your order is confirmed. Please keep {{ order.total|inr }} ready for cash on delivery.
+      {% else %}
+        Your payment of {{ order.total|inr }} was received. We will email updates to {{ order.email }}.
+      {% endif %}
+    </p>
+  {% else %}
+    <p class="success-icon">⏳</p>
+    <h1>Order {{ order.order_number }} is pending payment</h1>
+    <p class="success-sub">Complete the payment to confirm this order.</p>
+    <a class="btn btn-buy btn-lg" href="{% url 'payment_page' order_number=order.order_number %}">Pay now</a>
+  {% endif %}
+</div>
+
+<div class="order-card">
+  <div class="order-card-head">
+    <div>
+      <p class="muted">Order number</p>
+      <h3>{{ order.order_number }}</h3>
+    </div>
+    <div>
+      <p class="muted">Placed on</p>
+      <p>{{ order.created_at|date:"d M Y, g:i A" }}</p>
+    </div>
+    <div>
+      <p class="muted">Total</p>
+      <p>{{ order.total|inr }}</p>
+    </div>
+    <div>
+      <p class="muted">Status</p>
+      <p><span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span></p>
+    </div>
+  </div>
+
+  <div class="order-items">
+    {% for item in order.items.all %}
+      <div class="order-item">
+        <div class="cart-thumb">
+          <div class="img-placeholder">📦</div>
+          {% if item.image_url %}<img src="{{ item.image_url }}" alt="" onerror="this.remove()">{% endif %}
+        </div>
+        <div>
+          {% if item.product_slug %}
+            <a class="cart-title" href="{% url 'product_detail' item.product_slug %}">{{ item.product_name }}</a>
+          {% else %}
+            <span class="cart-title">{{ item.product_name }}</span>
+          {% endif %}
+          <p class="muted">Qty {{ item.quantity }} · {{ item.price|inr }} each</p>
+        </div>
+        <div class="order-item-total">{{ item.line_total|inr }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="order-foot">
+    <div>
+      <p class="muted">Delivery address</p>
+      <p>
+        {{ order.full_name }}<br>
+        {{ order.address_line }}{% if order.address_line2 %}, {{ order.address_line2 }}{% endif %}<br>
+        {{ order.city }}, {{ order.state }} — {{ order.pincode }}<br>
+        {{ order.phone }} · {{ order.email }}
+      </p>
+    </div>
+    <div class="order-totals">
+      <table class="summary-table">
+        <tr><td>Subtotal</td><td>{{ order.subtotal|inr }}</td></tr>
+        <tr><td>Shipping</td><td>{% if order.shipping %}{{ order.shipping|inr }}{% else %}FREE{% endif %}</td></tr>
+        <tr class="grand-total"><td>Total paid</td><td>{{ order.total|inr }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="success-actions">
+  <a class="btn btn-buy" href="{% url 'product_list' %}">Continue shopping</a>
+  <a class="btn btn-ghost" href="{% url 'orders' %}">View all orders</a>
+</div>
+{% endblock %}

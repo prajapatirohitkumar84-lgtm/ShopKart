@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}Your account | {{ site_name }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Your account</h1>
+
+<div class="profile-layout">
+  <section class="panel">
+    <h2>Profile</h2>
+    <table class="spec-table">
+      <tr><th>Name</th><td>{{ user.first_name|default:"—" }}</td></tr>
+      <tr><th>Username</th><td>{{ user.username }}</td></tr>
+      <tr><th>Email</th><td>{{ user.email|default:"—" }}</td></tr>
+      <tr><th>Joined</th><td>{{ user.date_joined|date:"d M Y" }}</td></tr>
+      <tr><th>Orders placed</th><td>{{ order_count }}</td></tr>
+    </table>
+  </section>
+
+  <aside class="panel">
+    <h2>Quick links</h2>
+    <ul class="link-list">
+      <li><a href="{% url 'orders' %}">Your orders ({{ order_count }})</a></li>
+      <li><a href="{% url 'wishlist' %}">Your wishlist ({{ wishlist_count }})</a></li>
+      <li><a href="{% url 'cart_detail' %}">Your cart ({{ cart_count }})</a></li>
+      <li><a href="{% url 'logout' %}">Sign out</a></li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

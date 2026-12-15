@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>Sign in</h1>
+    {% if form.errors %}
+      <div class="form-errors">Your username or password did not match. Please try again.</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="id_username">Username or email</label>
+        <input type="text" name="username" id="id_username" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label for="id_password">Password</label>
+        <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-buy btn-block" type="submit">Sign in</button>
+    </form>
+
+    <p class="auth-note">
+      New to {{ site_name }}? <a href="{% url 'signup' %}">Create your account</a>
+    </p>
+    <p class="auth-demo muted small-note">
+      Store owner? The admin panel is at <a href="/admin/">/admin/</a> — create your
+      superuser with <code>python manage.py createsuperuser</code>.
+    </p>
+  </div>
+</div>
+{% endblock %}

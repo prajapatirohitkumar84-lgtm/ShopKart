@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}
+{% if q %}{{ q }} — search results{% elif selected_category %}{{ selected_category.name }}{% else %}All products{% endif %} | {{ site_name }}
+{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'home' %}">Home</a> ›
+  {% if selected_category %}
+    <a href="{% url 'product_list' %}">All products</a> › <span>{{ selected_category.name }}</span>
+  {% elif q %}
+    <span>Search results for “{{ q }}”</span>
+  {% else %}
+    <span>All products</span>
+  {% endif %}
+</div>
+
+<div class="listing-layout">
+  <aside class="filters">
+    <form method="get" action="{% url 'product_list' %}">
+      {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+
+      <div class="filter-block">
+        <h3>Category</h3>
+        <ul class="filter-list">
+          <li>
+            <a class="{% if not selected_category %}active{% endif %}"
+               href="{% url 'product_list' %}{% if q %}?q={{ q|urlencode }}{% endif %}">All categories</a>
+          </li>
+          {% for category in categories %}
+            <li>
+              <a class="{% if selected_category and selected_category.id == category.id %}active{% endif %}"
+                 href="{{ category.get_absolute_url }}">{{ category.icon }} {{ category.name }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="filter-block">
+        <h3>Price</h3>
+        <div class="price-inputs">
+          <input type="number" name="min_price" min="0" step="1" placeholder="Min" value="{{ min_price }}">
+          <span>to</span>
+          <input type="number" name="max_price" min="0" step="1" placeholder="Max" value="{{ max_price }}">
+        </div>
+        <div class="quick-prices">
+          <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}max_price=999">Under ₹1,000</a>
+          <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}min_price=1000&max_price=9999">₹1,000 – ₹9,999</a>
+          <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}min_price=10000&max_price=49999">₹10,000 – ₹49,999</a>
+          <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}min_price=50000">₹50,000 and above</a>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <h3>Customer rating</h3>
+        <label class="radio-line"><input type="radio" name="rating" value="4" {% if min_rating == "4" %}checked{% endif %}> 4★ and above</label>
+        <label class="radio-line"><input type="radio" name="rating" value="3" {% if min_rating == "3" %}checked{% endif %}> 3★ and above</label>
+        <label class="radio-line"><input type="radio" name="rating" value="" {% if not min_rating %}checked{% endif %}> Any rating</label>
+      </div>
+
+      <div class="filter-block">
+        <label class="checkbox-line">
+          <input type="checkbox" name="in_stock" value="1" {% if in_stock_only %}checked{% endif %}>
+          In stock only
+        </label>
+      </div>
+
+      {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category.slug }}">{% endif %}
+      <button class="btn btn-buy btn-block" type="submit">Apply filters</button>
+      <a class="clear-filters" href="{% url 'product_list' %}">Clear all</a>
+    </form>
+  </aside>
+
+  <section class="listing-main">
+    <div class="listing-head">
+      <div>
+        <h1>
+          {% if q %}Results for “{{ q }}”{% elif selected_category %}{{ selected_category.name }}{% else %}All products{% endif %}
+        </h1>
+        <p class="listing-count">{{ total_count }} product{{ total_count|pluralize }}</p>
+      </div>
+      <form method="get" action="{% url 'product_list' %}" class="sort-form">
+        {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category.slug }}">{% endif %}
+        {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+        {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+        {% if min_rating %}<input type="hidden" name="rating" value="{{ min_rating }}">{% endif %}
+        <label for="sort">Sort by</label>
+        <select id="sort" name="sort" onchange="this.form.submit()">
+          <option value="relevance" {% if sort == "relevance" %}selected{% endif %}>Featured</option>
+          <option value="price_low" {% if sort == "price_low" %}selected{% endif %}>Price: low to high</option>
+          <option value="price_high" {% if sort == "price_high" %}selected{% endif %}>Price: high to low</option>
+          <option value="rating" {% if sort == "rating" %}selected{% endif %}>Customer rating</option>
+          <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest arrivals</option>
+          <option value="discount" {% if sort == "discount" %}selected{% endif %}>Biggest discount</option>
+        </select>
+      </form>
+    </div>
+
+    {% if products %}
+      <div class="product-grid">
+        {% for product in products %}{% include "store/_product_card.html" %}{% endfor %}
+      </div>
+
+      {% if page_obj.has_other_pages %}
+        <nav class="pagination" aria-label="Pagination">
+          {% if page_obj.has_previous %}
+            <a href="?{{ base_query }}{% if base_query %}&{% endif %}page={{ page_obj.previous_page_number }}">‹ Previous</a>
+          {% endif %}
+          {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}
+              <span class="current">{{ num }}</span>
+            {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+              <a href="?{{ base_query }}{% if base_query %}&{% endif %}page={{ num }}">{{ num }}</a>
+            {% endif %}
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <a href="?{{ base_query }}{% if base_query %}&{% endif %}page={{ page_obj.next_page_number }}">Next ›</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-icon">🔍</p>
+        <h2>No products matched</h2>
+        <p>Try a different search term or clear the filters.</p>
+        <a class="btn btn-buy" href="{% url 'product_list' %}">Browse all products</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

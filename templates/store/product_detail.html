@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}{{ product.name }} | {{ site_name }}{% endblock %}
+{% block meta_description %}{{ product.name }} — buy online at {{ site_name }} for {{ product.price|inr }}.{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'home' %}">Home</a> ›
+  <a href="{% url 'product_list' %}?category={{ product.category.slug }}">{{ product.category.name }}</a> ›
+  <span>{{ product.name }}</span>
+</div>
+
+<div class="detail-layout">
+  <div class="detail-gallery">
+    <div class="detail-image">
+      <div class="img-placeholder big">{{ product.category.icon }}</div>
+      {% if product.image_url %}
+        <img src="{{ product.image_url }}" alt="{{ product.name }}" onerror="this.remove()">
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="detail-info">
+    <h1>{{ product.name }}</h1>
+    {% if product.brand %}<p class="detail-brand">Brand: <a href="{% url 'product_list' %}?q={{ product.brand|urlencode }}">{{ product.brand }}</a></p>{% endif %}
+
+    <div class="rating-line">
+      <span class="stars" aria-label="Rated {{ product.rating }} out of 5">
+        <span class="stars-fill" style="width: {{ product.rating_percent }}%">★★★★★</span>★★★★★
+      </span>
+      <span class="rating-value">{{ product.rating }}</span>
+      <a class="rating-link" href="#reviews">{{ product.rating_count }} ratings</a>
+    </div>
+
+    <hr>
+
+    <div class="detail-price">
+      <span class="price big">{{ product.price|inr }}</span>
+      {% if product.discount_percent %}
+        <span class="mrp">M.R.P. {{ product.mrp|inr }}</span>
+        <span class="save-badge">You save {{ product.discount_percent }}%</span>
+      {% endif %}
+    </div>
+    <p class="tax-note">Inclusive of all taxes. Free delivery over {{ free_shipping_threshold|inr }}.</p>
+
+    {% if product.highlight_list %}
+      <h3 class="detail-subhead">About this item</h3>
+      <ul class="highlights">
+        {% for point in product.highlight_list %}<li>{{ point }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+
+  <aside class="buy-box">
+    <p class="price">{{ product.price|inr }}</p>
+    {% if product.in_stock %}
+      <p class="stock-line in">In stock</p>
+      <p class="delivery-note">Delivery in 2–5 days · Free over {{ free_shipping_threshold|inr }}</p>
+
+      <form action="{% url 'cart_add' product.id %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <label class="qty-label" for="quantity">Quantity</label>
+        <select name="quantity" id="quantity" class="qty-select">
+          {% for i in "123456789"|make_list %}
+            {% if forloop.counter <= product.stock %}
+              <option value="{{ forloop.counter }}">{{ forloop.counter }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+        <button class="btn btn-buy btn-block" type="submit">Add to cart</button>
+      </form>
+
+      <a class="btn btn-orange btn-block" href="{% url 'cart_detail' %}">Go to cart</a>
+
+      {% if user.is_authenticated %}
+        <form action="{% url 'wishlist_toggle' product.id %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn btn-outline btn-block" type="submit">
+            {% if in_wishlist %}♥ Remove from wishlist{% else %}♡ Add to wishlist{% endif %}
+          </button>
+        </form>
+      {% else %}
+        <a class="btn btn-outline btn-block" href="{% url 'login' %}?next={{ request.path }}">♡ Add to wishlist</a>
+      {% endif %}
+    {% else %}
+      <p class="stock-line out">Currently out of stock</p>
+      <button class="btn btn-buy btn-block" disabled>Out of stock</button>
+      {% if user.is_authenticated %}
+        <form action="{% url 'wishlist_toggle' product.id %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn btn-outline btn-block" type="submit">♡ Notify me later</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </aside>
+</div>
+
+<section class="section" id="description">
+  <div class="section-head"><h2>Product description</h2></div>
+  <div class="prose">
+    <p>{{ product.description|linebreaksbr }}</p>
+    <table class="spec-table">
+      <tr><th>Brand</th><td>{{ product.brand|default:"—" }}</td></tr>
+      <tr><th>Category</th><td>{{ product.category.name }}</td></tr>
+      <tr><th>Seller</th><td>{{ site_name }} Retail</td></tr>
+      <tr><th>Return policy</th><td>7 days replacement</td></tr>
+      <tr><th>Stock</th><td>{{ product.stock }} unit{{ product.stock|pluralize }} available</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="section" id="reviews">
+  <div class="section-head">
+    <h2>Customer reviews</h2>
+    <span class="listing-count">{{ review_count }} review{{ review_count|pluralize }}</span>
+  </div>
+
+  <div class="reviews-layout">
+    <div class="reviews-list">
+      {% for review in reviews %}
+        <article class="review">
+          <div class="review-head">
+            <strong>{{ review.user.first_name|default:review.user.username }}</strong>
+            <span class="stars small">
+              <span class="stars-fill" style="width: {% widthratio review.rating 5 100 %}%">★★★★★</span>★★★★★
+            </span>
+            <span class="review-date">{{ review.created_at|date:"d M Y" }}</span>
+          </div>
+          {% if review.title %}<h4>{{ review.title }}</h4>{% endif %}
+          <p>{{ review.comment }}</p>
+        </article>
+      {% empty %}
+        <p class="muted">No reviews yet. Be the first to review this product.</p>
+      {% endfor %}
+    </div>
+
+    <div class="review-form-box">
+      {% if user.is_authenticated %}
+        <h3>{% if my_review %}Update your review{% else %}Write a review{% endif %}</h3>
+        <form method="post" action="{% url 'review_add' product.slug %}">
+          {% csrf_token %}
+          <label for="id_rating">Rating</label>
+          {{ form.rating }}
+          <label for="id_title">Headline</label>
+          {{ form.title }}
+          <label for="id_comment">Your review</label>
+          {{ form.comment }}
+          <button class="btn btn-buy btn-block" type="submit">
+            {% if my_review %}Update review{% else %}Submit review{% endif %}
+          </button>
+        </form>
+      {% else %}
+        <h3>Write a review</h3>
+        <p class="muted">Please <a href="{% url 'login' %}?next={{ request.path }}">sign in</a> to review this product.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if related %}
+<section class="section">
+  <div class="section-head"><h2>Customers also viewed</h2></div>
+  <div class="product-grid">
+    {% for product in related %}{% include "store/_product_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

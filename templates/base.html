@@ -1,0 +1,125 @@
+{% load static shop_extras %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site_name }} — Online shopping for India{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ site_name }} — shop mobiles, electronics, fashion, books and more with UPI payments and cash on delivery.{% endblock %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=1">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-main">
+    <a class="logo" href="{% url 'home' %}">{{ site_name }}<span class="logo-dot">.</span></a>
+
+    <a class="deliver-to" href="{% url 'profile' %}">
+      <span class="small">Deliver to</span>
+      <strong>India</strong>
+    </a>
+
+    <form class="search" action="{% url 'product_list' %}" method="get" role="search">
+      <input type="search" name="q" value="{{ q|default:'' }}"
+             placeholder="Search {{ site_name }} for products, brands and more"
+             aria-label="Search products" autocomplete="off">
+      <button type="submit" aria-label="Search">Search</button>
+    </form>
+
+    <nav class="header-links">
+      {% if user.is_authenticated %}
+        <details class="account-menu">
+          <summary>
+            <span class="small">Hello, {{ user.first_name|default:user.username }}</span>
+            <strong>Account &amp; Lists ▾</strong>
+          </summary>
+          <div class="account-dropdown">
+            <a href="{% url 'profile' %}">Your account</a>
+            <a href="{% url 'orders' %}">Your orders</a>
+            <a href="{% url 'wishlist' %}">Your wishlist</a>
+            <a href="{% url 'logout' %}">Sign out</a>
+          </div>
+        </details>
+      {% else %}
+        <a class="header-link" href="{% url 'login' %}">
+          <span class="small">Hello, sign in</span>
+          <strong>Account &amp; Lists</strong>
+        </a>
+      {% endif %}
+
+      <a class="header-link" href="{% url 'orders' %}">
+        <span class="small">Returns</span>
+        <strong>&amp; Orders</strong>
+      </a>
+
+      <a class="header-link cart-link" href="{% url 'cart_detail' %}">
+        <span class="cart-icon">🛒</span>
+        <strong>Cart</strong>
+        <span class="cart-count" id="cart-count">{{ cart_count }}</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="header-nav">
+    <a href="{% url 'product_list' %}">All products</a>
+    {% for category in nav_categories %}
+      <a href="{{ category.get_absolute_url }}">{{ category.icon }} {{ category.name }}</a>
+    {% endfor %}
+    <a href="{% url 'product_list' %}?sort=discount" class="nav-deal">Today's deals</a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'wishlist' %}">Wishlist{% if wishlist_count %} ({{ wishlist_count }}){% endif %}</a>
+    {% endif %}
+  </div>
+</header>
+
+{% if messages %}
+  <div class="messages container">
+    {% for message in messages %}
+      <div class="message message-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<main class="container">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="footer-top">
+    <a href="#" class="back-to-top">Back to top</a>
+  </div>
+  <div class="footer-links container">
+    <div>
+      <h4>Get to know us</h4>
+      <a href="{% url 'home' %}">About {{ site_name }}</a>
+      <a href="{% url 'product_list' %}">Careers</a>
+      <a href="{% url 'product_list' %}">Press releases</a>
+    </div>
+    <div>
+      <h4>Shop with us</h4>
+      <a href="{% url 'product_list' %}">All categories</a>
+      <a href="{% url 'product_list' %}?sort=discount">Deals of the day</a>
+      <a href="{% url 'product_list' %}?sort=newest">New arrivals</a>
+    </div>
+    <div>
+      <h4>Payments</h4>
+      <p>UPI — BHIM, Google Pay, PhonePe, Paytm, Navi and any UPI app</p>
+      <p>Credit / debit cards, netbanking, cash on delivery</p>
+    </div>
+    <div>
+      <h4>Let us help you</h4>
+      <a href="{% url 'orders' %}">Your orders</a>
+      <a href="{% url 'cart_detail' %}">Your cart</a>
+      <a href="{% url 'profile' %}">Your account</a>
+    </div>
+  </div>
+  <div class="footer-bottom container">
+    <span>{{ site_name }} — a demo e-commerce store built with Django.</span>
+    <span class="build-stamp">v{{ app_version }} · build {{ build_stamp }}</span>
+  </div>
+</footer>
+
+<script src="{% static 'js/main.js' %}?v=1"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}Your wishlist | {{ site_name }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Your wishlist</h1>
+
+{% if items %}
+  <div class="product-grid">
+    {% for item in items %}
+      <article class="product-card">
+        <a class="product-card-media" href="{{ item.product.get_absolute_url }}">
+          <div class="img-placeholder">{{ item.product.category.icon }}</div>
+          {% if item.product.image_url %}
+            <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" loading="lazy" onerror="this.remove()">
+          {% endif %}
+        </a>
+        <div class="product-card-body">
+          <a class="product-card-title" href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a>
+          <p class="price-line"><span class="price">{{ item.product.price|inr }}</span></p>
+          {% if item.product.in_stock %}
+            <form action="{% url 'cart_add' item.product.id %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'wishlist' %}">
+              <button class="btn btn-buy btn-block" type="submit">Move to cart</button>
+            </form>
+          {% else %}
+            <button class="btn btn-buy btn-block" disabled>Out of stock</button>
+          {% endif %}
+          <form action="{% url 'wishlist_toggle' item.product.id %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'wishlist' %}">
+            <button class="btn btn-outline btn-block" type="submit">Remove</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p class="empty-icon">♡</p>
+    <h2>Your wishlist is empty</h2>
+    <p>Tap “Add to wishlist” on any product to save it here.</p>
+    <a class="btn btn-buy" href="{% url 'product_list' %}">Find something you love</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Create account | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card wide">
+    <h1>Create your {{ site_name }} account</h1>
+    <form method="post" action="{% url 'signup' %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+      <div class="field">
+        <label for="{{ form.first_name.id_for_label }}">Full name</label>
+        {{ form.first_name }}{{ form.first_name.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}{{ form.username.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}{{ form.email.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password1.id_for_label }}">Password</label>
+        {{ form.password1 }}{{ form.password1.errors }}
+        <p class="help-text">At least 8 characters, not all numbers, not too common.</p>
+      </div>
+      <div class="field">
+        <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+        {{ form.password2 }}{{ form.password2.errors }}
+      </div>
+
+      <button class="btn btn-buy btn-block" type="submit">Create account</button>
+    </form>
+
+    <p class="auth-note">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+  </div>
+</div>
+{% endblock %}

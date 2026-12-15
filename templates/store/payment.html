@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+
+{% block title %}Pay for order {{ order.order_number }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Complete your payment</h1>
+
+<div class="payment-layout">
+  <section class="panel">
+    <div class="pay-head">
+      <div>
+        <p class="muted">Order</p>
+        <h2>{{ order.order_number }}</h2>
+      </div>
+      <div class="pay-amount">
+        <p class="muted">Amount payable</p>
+        <p class="price big">{{ order.total|inr }}</p>
+      </div>
+    </div>
+
+    {% if error %}
+      <div class="form-errors">
+        <strong>Payment could not start.</strong>
+        <p>{{ error }}</p>
+        <p class="muted">Check your Razorpay key id/secret in <code>.env</code> and that your machine can reach api.razorpay.com.</p>
+      </div>
+      <a class="btn btn-buy btn-block" href="{% url 'payment_page' order_number=order.order_number %}">Try again</a>
+    {% endif %}
+
+    {% if demo_mode and not error %}
+      <div class="notice">
+        <strong>Demo mode.</strong> Razorpay keys are not configured, so no money moves.
+        Clicking the button below marks this order as paid so you can see the whole flow.
+      </div>
+      <form method="post" action="{% url 'payment_verify' %}" id="demo-form">
+        {% csrf_token %}
+        <input type="hidden" name="order_number" value="{{ order.order_number }}">
+        <input type="hidden" name="demo" value="1">
+        <button class="btn btn-buy btn-lg btn-block" type="submit">Simulate successful payment</button>
+      </form>
+    {% elif not error %}
+      <p class="muted">
+        The secure Razorpay window opens automatically. If it does not, use the button below.
+      </p>
+      <button class="btn btn-buy btn-lg btn-block" id="rzp-button">Pay {{ order.total|inr }} now</button>
+    {% endif %}
+
+    <form method="post" action="{% url 'payment_cancel' order_number=order.order_number %}" class="cancel-form">
+      {% csrf_token %}
+      <button class="link-button" type="submit">Cancel payment and this order</button>
+    </form>
+  </section>
+
+  <aside class="cart-summary">
+    <h2>Summary</h2>
+    <table class="summary-table">
+      <tr><td>Items ({{ order.items_count }})</td><td>{{ order.subtotal|inr }}</td></tr>
+      <tr><td>Shipping</td><td>{% if order.shipping %}{{ order.shipping|inr }}{% else %}<span class="free">FREE</span>{% endif %}</td></tr>
+      <tr class="grand-total"><td>Total</td><td>{{ order.total|inr }}</td></tr>
+    </table>
+    <p class="muted">Delivering to {{ order.full_name }}, {{ order.address_line }}, {{ order.city }} {{ order.pincode }}.</p>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if rz_order_id and not demo_mode and not error %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+  var options = {
+    key: "{{ razorpay_key }}",
+    amount: "{{ order.total|floatformat:2 }}",
+    currency: "INR",
+    name: "{{ site_name }}",
+    description: "Order {{ order.order_number }}",
+    order_id: "{{ rz_order_id }}",
+    prefill: {
+      name: "{{ order.full_name|escapejs }}",
+      email: "{{ order.email|escapejs }}",
+      contact: "{{ order.phone }}"
+    },
+    notes: { order_number: "{{ order.order_number }}" },
+    theme: { color: "#f0c14b" },
+    handler: function (response) {
+      submitPayment(response);
+    },
+    modal: {
+      ondismiss: function () {
+        window.location.href = "{% url 'orders' %}";
+      }
+    }
+  };
+
+  var rzp = new Razorpay(options);
+  document.getElementById("rzp-button").addEventListener("click", function (e) {
+    e.preventDefault();
+    rzp.open();
+  });
+  rzp.open();
+
+  function submitPayment(response) {
+    var form = document.createElement("form");
+    form.method = "post";
+    form.action = "{% url 'payment_verify' %}";
+    var fields = {
+      csrfmiddlewaretoken: "{{ csrf_token }}",
+      order_number: "{{ order.order_number }}",
+      razorpay_order_id: response.razorpay_order_id,
+      razorpay_payment_id: response.razorpay_payment_id,
+      razorpay_signature: response.razorpay_signature
+    };
+    Object.keys(fields).forEach(function (k) {
+      var input = document.createElement("input");
+      input.type = "hidden";
+      input.name = k;
+      input.value = fields[k] || "";
+      form.appendChild(input);
+    });
+    document.body.appendChild(form);
+    form.submit();
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}
