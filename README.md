@@ -123,6 +123,47 @@ DB_PORT=5432
 
 and `pip install psycopg[binary]`, then `python manage.py migrate`.
 
+## Deploy on Render (free plan)
+
+Repo me `render.yaml` (blueprint) aur `build.sh` ready hain.
+
+1. Render par account banaiye aur GitHub connect kariye.
+2. **New +** → **Blueprint** → repo `ShopKart` chuniye → **Apply**.
+3. `DATABASE_URL` maanga jayega — Postgres connection string daaliye (neeche dekhiye).
+4. `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` daaliye (live keys ke liye KYC complete hona chahiye).
+5. Chahiye to `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD`
+   daal dijiye — pehle deploy par admin apne aap ban jayega.
+6. Deploy ke baad `https://<service-naam>.onrender.com/admin/` par login kariye.
+
+### Database — free options
+
+| Option | Free? | Expiry |
+| --- | --- | --- |
+| Neon Postgres | Yes (0.5 GB) | Expire nahi hota |
+| Supabase Postgres | Yes (500 MB) | 1 week idle par pause |
+| Render Postgres | Yes (1 GB) | **30 din me expire**, 14 din grace, phir delete |
+
+Isliye live store ke liye **Neon** ya **Supabase** theek hai. `DATABASE_URL` format:
+
+```
+postgresql://user:password@host/dbname?sslmode=require
+```
+
+### Free plan ki limitations (Render docs)
+
+- Free web service 15 minute bina traffic ke so jaata hai; agli request par ~1 minute me uthta hai.
+- Free service ka filesystem ephemeral hai — SQLite wahan kaam nahi karega, Postgres zaroori hai.
+- 750 free instance hours per month per workspace.
+- Live payments lene se pehle paid instance (ya at least paid DB) par jaana behtar hai, warna
+  spin-down ke waqt checkout slow ho sakta hai.
+
+### Live Razorpay ke liye
+
+1. Razorpay dashboard me KYC complete karke **Live mode** on kariye.
+2. Live keys Render ke environment variables me daaliye (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`).
+3. Razorpay dashboard me webhook add kariye: `https://<aapka-domain>/payment/verify/` — signature
+   check pehle se code me hai, webhook extra safety ke liye hai.
+
 ## Before going live
 
 - Set `DJANGO_DEBUG=False` and a real `DJANGO_SECRET_KEY`.
