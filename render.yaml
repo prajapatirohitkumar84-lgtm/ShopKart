@@ -7,7 +7,7 @@ services:
     plan: free
     region: singapore
     buildCommand: "bash build.sh"
-    startCommand: "gunicorn config.wsgi:application --workers 2 --timeout 120"
+    startCommand: "gunicorn config.wsgi:application --workers 1 --timeout 120"
     healthCheckPath: /
     envVars:
       - key: DJANGO_DEBUG
