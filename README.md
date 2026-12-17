@@ -164,6 +164,44 @@ postgresql://user:password@host/dbname?sslmode=require
 3. Razorpay dashboard me webhook add kariye: `https://<aapka-domain>/payment/verify/` — signature
    check pehle se code me hai, webhook extra safety ke liye hai.
 
+## Deploy on Oracle Cloud (Always Free VM)
+
+`deploy/oracle/` folder me ready files hain: `setup.sh`, `shopkart.service` (systemd) aur
+`nginx-shopkart.conf`.
+
+1. Oracle Cloud par **Always Free** Ubuntu VM banaiye (2 vCPU/1 GB ka ARM ya AMD micro).
+   Public IP note kar lijiye aur SSH key download kariye.
+2. SSH se login kariye: `ssh ubuntu@<public-ip>`
+3. Repo clone karke script chalaiye:
+
+   ```bash
+   git clone https://github.com/prajapatirohitkumar84-lgtm/ShopKart.git
+   cd ShopKart
+   bash deploy/oracle/setup.sh
+   ```
+
+4. Pehli baar script `.env` bana kar ruk jayegi. Usme values bhariye
+   (`DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`,
+   Razorpay keys, superuser vars) aur script dobara chalaiye.
+5. Oracle console → VCN → **Security List** me ingress rules add kariye:
+   port **80** aur **443**, source `0.0.0.0/0`. (Server ke iptables me bhi script ports khol deta hai.)
+6. Domain ka A record VM ke public IP par point kariye, phir HTTPS:
+
+   ```bash
+   sudo apt-get install -y certbot python3-certbot-nginx
+   sudo certbot --nginx -d aapka-domain.com -d www.aapka-domain.com
+   ```
+
+Useful commands:
+
+```bash
+sudo systemctl status shopkart     # app chal raha hai?
+sudo journalctl -u shopkart -n 50  # logs
+sudo systemctl restart shopkart    # restart
+cd ~/ShopKart && git pull && ./.venv/bin/pip install -r requirements.txt \
+  && ./.venv/bin/python manage.py migrate && sudo systemctl restart shopkart   # update
+```
+
 ## Before going live
 
 - Set `DJANGO_DEBUG=False` and a real `DJANGO_SECRET_KEY`.
